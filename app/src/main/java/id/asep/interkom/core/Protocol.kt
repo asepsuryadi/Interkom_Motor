@@ -72,6 +72,18 @@ class Crypto(pairingCode: String) {
         return iv + cipher(Cipher.ENCRYPT_MODE, iv).doFinal(plain)
     }
 
+    /**
+     * Wi-Fi Direct "name\npassphrase" derived from the code, so a rider can join the host's
+     * Wi-Fi without waiting for BLE to deliver it.
+     */
+    fun wifiInfo(): String {
+        fun pick(label: String, n: Int): String {
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(key.encoded + label.toByteArray())
+            return String(CharArray(n) { WIFI_ALPHABET[(hash[it].toInt() and 0xFF) % WIFI_ALPHABET.length] })
+        }
+        return "DIRECT-${pick("name", 2)}-Interkom\n${pick("pass", 16)}"
+    }
+
     /** Short public value so phones of other groups are not even connected to. */
     fun groupTag(): ByteArray = java.security.MessageDigest.getInstance("SHA-256").digest(key.encoded).copyOf(4)
 
@@ -95,6 +107,7 @@ class Crypto(pairingCode: String) {
         const val KEY_BITS = 128
         const val TAG_BITS = 128
         const val IV_BYTES = 12
+        const val WIFI_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
     }
 }
 

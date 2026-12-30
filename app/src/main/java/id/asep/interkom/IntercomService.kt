@@ -81,6 +81,7 @@ class IntercomService : Service() {
             if (hasLocationPermission(this)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             startForeground(1, notification(), type)
             active = true
+            EventLog.init(applicationContext)
             publish(TalkState(active = true, code = code, host = intent.getBooleanExtra(HOST, false)))
             val name = intent.getStringExtra(NAME).orEmpty()
             session = Session(intent.getBooleanExtra(HOST, false), code, name).also { it.start() }
@@ -106,6 +107,9 @@ class IntercomService : Service() {
 
     private inner class Session(private val isHost: Boolean, private val code: String, private val name: String) {
         private val roster = Roster()
+        private val watch = ConnectionWatch()
+        private val tones = Tones()
+        @Volatile private var connected = 0
         private val gps = Gps(applicationContext)
         private val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         @Volatile private var sending = false
@@ -136,12 +140,15 @@ class IntercomService : Service() {
         private var wifiLock: WifiManager.WifiLock? = null
         @Volatile private var lastWifiMs = 0L
         @Volatile private var lastJoinMs = 0L
+        /** "name\npassphrase" to join; hosts older than 0.5 overwrite it with their own over BLE. */
+        @Volatile private var wifiTarget: String? = null
         private val audioIn = java.util.concurrent.atomic.AtomicInteger()
         @Volatile private var updating = false
         private val version = Updater.versionCode(applicationContext)
 
         fun start() {
             running = true
+            EventLog.add("mulai versi=$version peran=${if (isHost) "host" else "rider"}")
             wake = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "interkom:audio").apply { acquire() }
             wifiLock = applicationContext.getSystemService(WifiManager::class.java)
@@ -157,12 +164,13 @@ class IntercomService : Service() {
                 if (!isHost) addWifiLink(InetAddress.getByName(HOST_IP))
                 ble = BleMesh(
                     applicationContext, nodeId, crypto.groupTag(),
-                    onUp = { id, send -> net.addLink(MeshLink(id, false, send)); Log.i(TAG, "link naik $id") },
-                    onDown = { id -> net.removeLink(id); Log.i(TAG, "link putus $id") },
+                    onUp = { id, send -> net.addLink(MeshLink(id, false, send)); note("BLE naik $id") },
+                    onDown = { id -> net.removeLink(id); note("BLE putus $id") },
                     onData = { id, data -> net.receive(id, data, now())?.let { deliver(it, null) } },
-                    onError = ::report,
+                    // Failed dials to further phones are noise once someone is connected.
+                    onError = { if (connected == 0) report(it) else note(it) },
                 ).also { it.start() }
-                if (isHost) wifi?.createGroup()
+                if (isHost) wifi?.createGroup(crypto.wifiInfo()) else wifiTarget = crypto.wifiInfo()
                 run("Mic", ::capture)
                 run("Speaker", ::playback)
                 heartbeat(net)
@@ -216,10 +224,7 @@ class IntercomService : Service() {
                 }
                 // Updates only travel over a direct Wi-Fi hop.
                 Packet.UPDATE_OFFER -> if (wifiFrom != null) Offer.decode(packet.payload)?.let { receiveUpdate(wifiFrom, it) }
-                Packet.WIFI_INFO -> if (!isHost && now() - lastWifiMs > REJOIN_MS && now() - lastJoinMs > REJOIN_MS) {
-                    lastJoinMs = now()
-                    wifi?.join(String(packet.payload))
-                }
+                Packet.WIFI_INFO -> if (!isHost) wifiTarget = String(packet.payload)
             }
         }
 
@@ -305,7 +310,7 @@ class IntercomService : Service() {
         private fun heartbeat(net: Mesh) {
             var tick = 0
             while (running) {
-                val share = prefs.getBoolean(PREF_SHARE_LOCATION, true)
+                val share = prefs.getBoolean(PREF_SHARE_LOCATION, false)
                 gps.enable(share)
                 val position = gps.position()
                 val flags = (if (isHost) FLAG_HOST else 0) or
@@ -324,14 +329,30 @@ class IntercomService : Service() {
                         }
                     }
                 }
+                val target = wifiTarget
+                if (target != null && now() - lastWifiMs > REJOIN_MS && now() - lastJoinMs > REJOIN_MS) {
+                    lastJoinMs = now()
+                    note("Wi-Fi coba gabung")
+                    wifi?.join(target)
+                }
                 val riders = roster.list(now(), position) { net.via(it, now()) }
+                val change = watch.update(riders)
+                connected = riders.count { it.lostSeconds == 0 }
+                // Rider ids are random per session, so the log holds no names.
+                change.gained.forEach { note("rider ${it.id % 10000} tersambung via ${it.via}") }
+                change.lost.forEach { note("rider ${it.id % 10000} TERPUTUS") }
+                if (change.gained.isNotEmpty()) {
+                    report("") // an old connection error no longer applies
+                    tones.connected(audience.muted(now()))
+                }
+                if (change.lost.isNotEmpty()) tones.lost(audience.muted(now()))
                 if (tick % WIFI_INFO_EVERY == 0) {
-                    Log.i(TAG, "rider=${net.members(now()).size} wifi=${net.wifiNeighbors(now())} suaraMasuk=${audioIn.getAndSet(0)} buang=${ble?.takeDropped()}")
+                    note("rider=${net.members(now()).size} wifi=${net.wifiNeighbors(now())} suaraMasuk=${audioIn.getAndSet(0)} buang=${ble?.takeDropped()}")
                 }
                 publish(
                     TalkState(
                         true, code, riders, sending,
-                        gps = if (share) gps.problem() else "Jarak dimatikan",
+                        gps = if (share) gps.problem() else "Jarak dimatikan (nyalakan di tab Alat)",
                         host = isHost,
                         listenOnly = audience.listenOnly,
                         broadcast = if (isHost) audience.broadcast else audience.hostIsBroadcasting(now()),
@@ -386,6 +407,11 @@ class IntercomService : Service() {
 
         private fun now() = SystemClock.elapsedRealtime()
 
+        private fun note(line: String) {
+            Log.i(TAG, line)
+            EventLog.add(line)
+        }
+
         fun stop() {
             running = false
             gps.enable(false)
@@ -394,6 +420,8 @@ class IntercomService : Service() {
             val all = synchronized(threads) { threads.toList() }
             all.forEach { it.interrupt() }
             all.forEach { it.join(1000) }
+            tones.release()
+            EventLog.add("berhenti")
             releaseHeadset(applicationContext)
             wake?.release()
             wifiLock?.release()
@@ -424,6 +452,7 @@ class IntercomService : Service() {
 
         fun report(status: String) {
             Log.i(TAG, "status: $status")
+            if (status.isNotEmpty()) EventLog.add("status: $status")
             lastStatus = status
             listener?.invoke()
         }

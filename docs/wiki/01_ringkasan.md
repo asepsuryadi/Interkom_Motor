@@ -5,7 +5,7 @@ tanpa internet dan tanpa kuota.
 
 | Hal | Nilai |
 |---|---|
-| Versi | 0.4.1 (pre-release) |
+| Versi | 0.5.0 (belum dirilis; APK rilis terakhir 0.4.1) |
 | Android | 10 ke atas |
 | Jalur | Wi-Fi Direct (utama) dan BLE L2CAP |
 | Lisensi | MIT |

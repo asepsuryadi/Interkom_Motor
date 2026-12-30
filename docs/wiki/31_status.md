@@ -1,6 +1,6 @@
 # Status uji dan pekerjaan lanjutan
 
-Kondisi per 31 Des 2026, versi 0.4.1.
+Kondisi per 31 Des 2026. Baris PASS/FAIL dari 0.4.1; perubahan 0.5.0 belum diuji di HP.
 
 | Item | Status | Catatan |
 |---|---|---|
@@ -13,9 +13,18 @@ Kondisi per 31 Des 2026, versi 0.4.1.
 | Mode dengar, siaran host, player mengecil | NOT RUN | |
 | Mesh 3 HP, layar mati, di atas motor | NOT RUN | |
 
-## Pekerjaan lanjutan
+## Syarat lulus uji jalan
 
-1. Nama dan sandi Wi-Fi diturunkan dari kode grup, supaya tidak menunggu BLE.
-2. BLE: gabung 3 frame per paket dan turunkan bitrate ke 16 kbps.
-3. Pesan gagal yang lama dihapus setelah tersambung.
-4. Berbagi musik dari host; perlu diuji apakah Spotify bisa ditangkap.
+2 motor, 30 menit, 40 sampai 60 km/jam, layar mati:
+
+- terputus paling banyak 2 kali, tersambung lagi sendiri dalam 10 detik;
+- minimal 8 dari 10 kalimat bisa diulang benar oleh pendengar;
+- layar tidak disentuh selama jalan.
+
+Fitur baru dibekukan sampai syarat ini terpenuhi.
+
+## Ditunda
+
+1. BLE: gabung 3 frame per paket, bitrate 16 kbps.
+2. Berbagi musik dari host.
+3. Pengganti host otomatis.
