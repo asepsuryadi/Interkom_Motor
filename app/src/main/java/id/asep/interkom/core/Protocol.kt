@@ -18,11 +18,21 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-const val HEADER_BYTES = 7
+const val HEADER_BYTES = 12
 
-class Packet(val type: Byte, val seq: Int, val timestampMs: Int, val payload: ByteArray = ByteArray(0)) {
+/** source + seq identify a packet across the mesh; ttl limits how many times it is relayed. */
+class Packet(
+    val type: Byte,
+    val source: Int,
+    val seq: Int,
+    val timestampMs: Int,
+    val payload: ByteArray = ByteArray(0),
+    val ttl: Int = 1,
+) {
     fun encode(): ByteArray = ByteBuffer.allocate(HEADER_BYTES + payload.size)
-        .put(type).putShort(seq.toShort()).putInt(timestampMs).put(payload).array()
+        .put(type).put(ttl.toByte()).putInt(source).putShort(seq.toShort()).putInt(timestampMs).put(payload).array()
+
+    fun relayed() = Packet(type, source, seq, timestampMs, payload, ttl - 1)
 
     companion object {
         const val AUDIO: Byte = 1
@@ -34,9 +44,11 @@ class Packet(val type: Byte, val seq: Int, val timestampMs: Int, val payload: By
             if (data.size < HEADER_BYTES) return null
             val b = ByteBuffer.wrap(data)
             val type = b.get()
+            val ttl = b.get().toInt() and 0xFF
+            val source = b.int
             val seq = b.short.toInt() and 0xFFFF
             val time = b.int
-            return Packet(type, seq, time, data.copyOfRange(HEADER_BYTES, data.size))
+            return Packet(type, source, seq, time, data.copyOfRange(HEADER_BYTES, data.size), ttl)
         }
     }
 }
@@ -59,6 +71,9 @@ class Crypto(pairingCode: String) {
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)
         return iv + cipher(Cipher.ENCRYPT_MODE, iv).doFinal(plain)
     }
+
+    /** Short public value so phones of other groups are not even connected to. */
+    fun groupTag(): ByteArray = java.security.MessageDigest.getInstance("SHA-256").digest(key.encoded).copyOf(4)
 
     /** Returns null when the data was tampered with or the pairing code differs. */
     fun open(sealed: ByteArray): ByteArray? {

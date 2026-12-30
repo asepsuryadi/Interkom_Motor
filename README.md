@@ -15,14 +15,26 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 1. Sambungkan TWS ke HP masing-masing. Nyalakan Bluetooth dan Wi-Fi (Android 11 ke bawah: juga Lokasi).
 2. Uji mic dulu: rekam dengan dan tanpa peredam noise, lalu bandingkan.
-3. HP A tekan **Jadi host**, muncul kode 6 digit.
-4. HP B ketik kode itu, tekan **Gabung**.
+3. Satu rider tekan **Buat grup**, muncul kode 6 digit.
+4. Rider lain ketik kode itu, tekan **Gabung**.
+
+Kode disimpan di HP, jadi berikutnya cukup tekan **Buat grup** / **Gabung**. Tekan **Kode baru** kalau anggota
+berganti; siapa pun yang tahu kode lama bisa ikut mendengar selama kode itu masih dipakai.
+
+## Rombongan (mesh)
+
+- Setiap HP meneruskan suara rider lain, sampai 4 loncatan.
+- BLE membentuk mesh-nya. Wi-Fi Direct dipakai rider yang dekat dengan pembuat grup, jadi sebaiknya
+  pembuat grup ada di **tengah** rombongan.
+- Suara hanya dikirim saat ada yang bicara.
+- Mesh tidak bisa menyambung celah: kalau tidak ada rider dalam jangkauan, sambungan putus.
+- Perkiraan 3 sampai 5 rider; **belum diuji** dengan lebih dari 2 HP.
 
 ## Update dari HP pasangan
 
 1. Pasang versi baru (naikkan `versionCode`) di **satu** HP.
-2. Sambungkan kedua HP sampai status "Ngobrol lewat Wi-Fi".
-3. Di HP yang baru, tekan **Kirim update ke pasangan**.
+2. Sambungkan kedua HP sampai status menyebut "Wi-Fi". Salah satunya harus pembuat grup.
+3. Di HP yang baru, tekan **Kirim update ke rider terdekat**.
 4. Di HP satunya, tekan **Pasang update**, lalu konfirmasi. Sambungkan ulang setelahnya.
 
 APK harus dibuild di laptop yang sama (kunci `~/.android/debug.keystore`); Android menolak kunci lain.
@@ -36,7 +48,10 @@ APK harus dibuild di laptop yang sama (kunci `~/.android/debug.keystore`); Andro
 
 - Kode 6 digit bisa ditebak secara offline oleh orang yang sengaja merekam lalu lintasnya.
 - Baru diuji singkat di dua HP (Android 14 dan 16): ngobrol lewat Wi-Fi Direct berjalan.
-- Belum diuji: jalur cadangan BLE, layar mati, jarak, di atas motor, dan update dari HP pasangan.
+- Versi 0.3 (mesh) tidak bisa berbicara dengan versi 0.2; semua HP harus diperbarui lewat USB.
+- Belum diuji: mesh 3 HP atau lebih, jalur BLE, layar mati, jarak, dan di atas motor.
+- Sudah diuji: update dari HP pasangan lewat Wi-Fi (0.3.0 ke 0.3.2, Android 16). Aplikasi tertutup sendiri saat
+  pemasangan selesai; buka lagi secara manual. Play Protect bisa meminta konfirmasi tambahan.
 
 ## Lisensi
 

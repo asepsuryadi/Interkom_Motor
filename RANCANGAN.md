@@ -122,3 +122,17 @@ Keamanan: pairing pertama dikonfirmasi dengan kode 6 digit di kedua HP, payload 
 | 5 | Poles: enkripsi, layar mati, baterai | 1 jam pemakaian stabil |
 
 Emulator tidak bisa menguji Bluetooth maupun Wi-Fi Direct, jadi butuh **dua HP Android asli**.
+
+## 8. Mesh rombongan (versi 0.3)
+
+Setiap paket membawa id pengirim, nomor urut, dan TTL (4). HP yang menerima paket baru memakainya,
+lalu meneruskannya ke semua tetangga lain dengan TTL dikurangi satu. Paket yang sudah pernah lewat
+dibuang, sehingga jaringan yang melingkar tidak berputar terus.
+
+| Lapisan | Bentuk | Batas |
+|---|---|---|
+| BLE L2CAP | mesh; tiap HP menyambung maksimal 3 tetangga dan menerima sambungan masuk | jangkauan per loncatan pendek |
+| Wi-Fi Direct | bintang dengan pembuat grup di pusat | tidak bisa multi-loncatan |
+
+Konsekuensi: jumlah transmisi tumbuh cepat saat rider bertambah, sehingga suara hanya dikirim saat ada
+yang bicara. Perantara menambah jeda. Semua ini perkiraan sampai diuji dengan minimal 3 HP.

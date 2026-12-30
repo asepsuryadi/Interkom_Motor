@@ -8,7 +8,9 @@ class CoreTest {
     private fun f(n: Int) = byteArrayOf(n.toByte())
 
     @Test fun packetRoundTrip() {
-        val p = Packet.decode(Packet(Packet.AUDIO, 65535, 123456, f(9)).encode())!!
+        val p = Packet.decode(Packet(Packet.AUDIO, 42, 65535, 123456, f(9), 4).encode())!!
+        assertEquals(42, p.source)
+        assertEquals(4, p.ttl)
         assertEquals(65535, p.seq)
         assertEquals(123456, p.timestampMs)
         assertArrayEquals(f(9), p.payload)
