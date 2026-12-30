@@ -13,6 +13,14 @@ Kondisi per 31 Des 2026. Baris PASS/FAIL dari 0.4.1; perubahan 0.5.0 belum diuji
 | Mode dengar, siaran host, player mengecil | NOT RUN | |
 | Mesh 3 HP, layar mati, di atas motor | NOT RUN | |
 
+## Cek meja 0.5.0 (31 Des 2026, 2 HP)
+
+| Item | Status | Catatan |
+|---|---|---|
+| Kirim dan pasang update ke 0.5.0 | PASS | lewat Wi-Fi |
+| Nada dan tanda rider terputus | PASS | tercatat 3 detik setelah sambungan putus |
+| Sambung lagi setelah **Gabung** | PASS | di bawah 15 detik; log: Wi-Fi tersambung 5 detik **sebelum** BLE |
+
 ## Syarat lulus uji jalan
 
 2 motor, 30 menit, 40 sampai 60 km/jam, layar mati:
