@@ -2,3 +2,7 @@
 build/
 local.properties
 *.apk
+.kotlin/
+.claude/verifikasi-log.tsv
+.claude/kata-terlarang.txt
+.claude/settings.local.json

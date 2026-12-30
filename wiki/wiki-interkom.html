@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<!--
+  BERKAS : wiki-interkom.html
+  LOKASI : Interkom_Motor/wiki/
+  APA INI: Techpedia Interkom-Techpedia, bergaya
+           "technical wiki" seperti wiki-dcu.html (PROJ-002).
+  SUMBER : docs/wiki/*.md — dibangkitkan otomatis oleh ~/scripts/claude-tools/general/bangun_techpedia.py.
+           JANGAN disunting tangan; ubah markdown-nya lalu bangun ulang.
+  CATATAN: Gambar relatif dari ./img/ — pindahkan folder wiki/ secara utuh (html + img).
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interkom-Techpedia</title>
+<style>
+:root{--bg:#fcfcfc;--side:#343131;--side2:#2a2727;--side-tx:#d9d9d9;--tx:#404040;--h:#333;--link:#2980b9;
+--brand:#1f6f54;--note-h:#6ab0de;--note-b:#e7f2fa;--warn-h:#f0b37e;--warn-b:#ffedcc;
+--crit-h:#db6a5f;--crit-b:#fdf3f2;--line:#e1e4e5;--zebra:#f3f6f6;--code:#e74c3c;--cap:#707070}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1f21;--tx:#d0d0d0;--h:#eee;--link:#6cb4ee;--note-b:#1e3140;--warn-b:#3a2f1e;--crit-b:#3a2220;--line:#3a3d40;--zebra:#26292b;--code:#ff8a7a;--cap:#9a9a9a}}
+:root[data-theme="dark"]{--bg:#1d1f21;--tx:#d0d0d0;--h:#eee;--link:#6cb4ee;--note-b:#1e3140;--warn-b:#3a2f1e;--crit-b:#3a2220;--line:#3a3d40;--zebra:#26292b;--code:#ff8a7a;--cap:#9a9a9a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Lato,"Segoe UI",Roboto,sans-serif}
+nav{position:fixed;top:0;left:0;bottom:0;width:300px;background:var(--side);color:var(--side-tx);overflow-y:auto}
+nav .brand{background:var(--brand);color:#fff;text-align:center;padding:18px 12px}
+nav .brand b{display:block;font-size:20px}
+nav .brand small{opacity:.85}
+nav input{width:100%;padding:6px 10px;margin-top:10px;border-radius:50px;border:1px solid #155c45}
+nav ul{list-style:none;margin:0;padding:0}
+nav li a{display:block;padding:7px 20px;color:var(--side-tx);text-decoration:none;font-size:14px}
+nav li a:hover{background:#4e4a4a}
+nav li.cap{padding:14px 20px 4px;color:#4fb892;font-size:12px;font-weight:bold;text-transform:uppercase}
+main{margin-left:300px;padding:24px 48px 80px;max-width:1200px}
+.crumb{font-size:14px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:22px}
+.crumb a{color:var(--link);text-decoration:none}
+h1{font-family:"Roboto Slab",Georgia,serif;color:var(--h);font-size:30px;margin:.2em 0 .5em}
+h2{font-family:"Roboto Slab",Georgia,serif;color:var(--h);font-size:24px;margin-top:2em;padding-top:.4em;border-top:2px solid var(--line)}
+h3{color:var(--h);font-size:18px;margin-top:1.6em}
+h4{color:var(--h);font-size:16px;margin-top:1.3em}
+a{color:var(--link)}
+code{color:var(--code);background:rgba(127,127,127,.12);border:1px solid var(--line);padding:0 4px;font-size:85%;white-space:nowrap}
+pre{background:rgba(127,127,127,.08);border:1px solid var(--line);padding:10px 12px;overflow-x:auto;font-size:13px}
+pre code{color:var(--tx);background:none;border:0;padding:0;white-space:pre}
+pre.mermaid{background:#fff;text-align:center}
+.adm{margin:18px 0;background:var(--note-b)}
+.adm p.t{margin:0;padding:6px 12px;background:var(--note-h);color:#fff;font-weight:bold}
+.adm div{padding:10px 14px}
+.adm div p{margin:.4em 0}
+.adm.warn{background:var(--warn-b)}.adm.warn p.t{background:var(--warn-h)}
+.adm.crit{background:var(--crit-b)}.adm.crit p.t{background:var(--crit-h)}
+.tw{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:rgba(127,127,127,.10)}
+tr:nth-child(even) td{background:var(--zebra)}
+figure{margin:18px 0;padding:0}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff;display:block}
+figure figcaption{font-size:13px;color:var(--cap);margin-top:6px;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
+.grid figure{margin:0}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:12px;font-size:13px;opacity:.8}
+@media (max-width:900px){nav{position:static;width:100%;max-height:none}main{margin-left:0;padding:16px}}
+@media print{nav{display:none}main{margin-left:0}figure img{max-width:95%}}
+</style>
+<body>
+<nav>
+  <div class="brand"><b>Interkom-Techpedia</b><small>Interkom antar HP lewat TWS</small>
+    <input id="q" placeholder="Cari register / fitur…" oninput="cari(this.value)"></div>
+  <ul>
+<li class="cap">Pendahuluan</li>
+<li><a href="#page-01">Ringkasan</a></li>
+<li class="cap">Pemakaian</li>
+<li><a href="#page-11">Cara pakai</a></li>
+<li class="cap">Teknis</li>
+<li><a href="#page-21">Arsitektur</a></li>
+<li><a href="#page-22">Build dan test</a></li>
+<li class="cap">Status</li>
+<li><a href="#page-31">Status uji dan pekerjaan lanjutan</a></li>
+  </ul>
+</nav>
+<main>
+<div class="crumb"><a href="#">⌂</a> » <a href="#">Freelance</a> » <a href="#">Interkom Motor</a> » Interkom-Techpedia</div>
+
+<h1>Wiki Interkom Motor</h1>
+
+<div class="adm"><p class="t">ⓘ Catatan</p><div>
+Halaman ini dibangkitkan otomatis dari wiki markdown <code>docs/wiki/</code>. Untuk mengubah isi,
+sunting markdown-nya lalu jalankan <code>bangun_techpedia.py</code>. Diagram alir (mermaid) butuh internet
+saat dibuka; gambar PNG tetap tampil offline.</div></div>
+
+<!-- ==================== 01_ringkasan.md ==================== -->
+<h2 id="page-01">Ringkasan</h2>
+<p>Interkom Motor adalah aplikasi Android supaya dua HP atau lebih bisa ngobrol lewat TWS saat naik motor, tanpa internet dan tanpa kuota.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Hal</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versi</td>
+<td>0.4.1 (pre-release)</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>10 ke atas</td>
+</tr>
+<tr>
+<td>Jalur</td>
+<td>Wi-Fi Direct (utama) dan BLE L2CAP</td>
+</tr>
+<tr>
+<td>Lisensi</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>Kode</td>
+<td><a href="https://github.com/asepsuryadi/Interkom_Motor">https://github.com/asepsuryadi/Interkom_Motor</a></td>
+</tr>
+<tr>
+<td>APK</td>
+<td><a href="https://github.com/asepsuryadi/Interkom_Motor/releases/tag/v0.4.1">https://github.com/asepsuryadi/Interkom_Motor/releases/tag/v0.4.1</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p01-fitur">Fitur</h3>
+<ul>
+<li>Grup dengan kode 6 digit; kode dan nama rider tersimpan di HP.</li>
+<li>Mesh: rider di tengah meneruskan suara ke yang jauh.</li>
+<li>Daftar rider: nama, jalur, sedang bicara, terputus, dan jarak.</li>
+<li>Mode dengar (tiap rider) dan siaran host.</li>
+<li>Update aplikasi dari HP pasangan lewat Wi-Fi.</li>
+</ul>
+<div class="adm warn"><p class="t">⚠ Perhatian</p><div><p>Atur HP sebelum berkendara. Jangan menyentuh layar saat motor berjalan.</p></div></div>
+
+<!-- ==================== 11_cara_pakai.md ==================== -->
+<h2 id="page-11">Cara pakai</h2>
+<h3 id="p11-persiapan">Persiapan</h3>
+<ol type="1">
+<li>Sambungkan TWS; layar awal harus menulis <strong>TWS siap</strong>.</li>
+<li>Nyalakan Bluetooth, Wi-Fi, dan Lokasi (untuk jarak).</li>
+<li>Izinkan mic, perangkat di sekitar, dan lokasi.</li>
+</ol>
+<h3 id="p11-grup">Grup</h3>
+<ol type="1">
+<li>Satu orang menekan <strong>Buat grup</strong> (jadi host), sebaiknya yang di tengah rombongan.</li>
+<li>Anggota mengetik kode yang sama, lalu <strong>Gabung</strong>.</li>
+<li>Layar ngobrol menulis <strong>Kamu HOST</strong> atau <strong>Kamu RIDER</strong>.</li>
+</ol>
+<h3 id="p11-saat-ngobrol">Saat ngobrol</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Saklar</th>
+<th>Di HP</th>
+<th>Efek</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode dengar</td>
+<td>rider</td>
+<td>mic HP itu mati, hanya mendengar host</td>
+</tr>
+<tr>
+<td>Siaran host</td>
+<td>host</td>
+<td>mic semua rider mati, hanya host yang bicara</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Back atau swipe men-minimize aplikasi; interkom tetap jalan sampai <strong>Berhenti</strong>.</li>
+<li>Musik atau video dari aplikasi lain diminta mengecil saat ada suara dari interkom.</li>
+</ul>
+<h3 id="p11-arti-tulisan-jarak">Arti tulisan jarak</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tulisan</th>
+<th>Arti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>±40 m</td>
+<td>jarak garis lurus</td>
+</tr>
+<tr>
+<td>dekat</td>
+<td>masih dalam galat lokasi</td>
+</tr>
+<tr>
+<td>belum akurat</td>
+<td>lokasi terlalu kasar</td>
+</tr>
+<tr>
+<td>menunggu lokasi</td>
+<td>lokasi HP rider itu belum ada</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p11-update-dari-hp-pasangan">Update dari HP pasangan</h3>
+<ol type="1">
+<li>Sambungkan sampai jalurnya Wi-Fi.</li>
+<li>HP versi baru: <strong>Alat</strong>, <strong>Kirim update ke rider terdekat</strong>.</li>
+<li>HP satunya: <strong>Alat</strong>, <strong>Pasang update</strong>, setujui semua dialog, lalu buka lagi aplikasinya.</li>
+</ol>
+
+<!-- ==================== 21_arsitektur.md ==================== -->
+<h2 id="page-21">Arsitektur</h2>
+<p>Kotlin native tanpa library luar (kecuali JUnit). Percakapan berjalan di foreground service.</p>
+<pre class="mermaid">flowchart LR
+  MIC[Mic TWS] --&gt; GATE[VoiceGate] --&gt; OPUS[Opus] --&gt; MESH[Mesh + enkripsi]
+  MESH --&gt; WIFI[Wi-Fi Direct UDP]
+  MESH --&gt; BLE[BLE L2CAP]
+  WIFI --&gt; IN[Mesh penerima] 
+  BLE --&gt; IN
+  IN --&gt; JIT[Jitter buffer per rider] --&gt; MIX[Campur] --&gt; TWS[TWS]</pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layar</td>
+<td><code>MainActivity.kt</code>, <code>Ui.kt</code>, <code>Tutorial.kt</code></td>
+</tr>
+<tr>
+<td>Sesi percakapan</td>
+<td><code>IntercomService.kt</code></td>
+</tr>
+<tr>
+<td>Audio</td>
+<td><code>audio/AudioIo.kt</code>, <code>audio/OpusCodec.kt</code></td>
+</tr>
+<tr>
+<td>Protokol dan mesh</td>
+<td><code>core/Protocol.kt</code>, <code>core/Mesh.kt</code></td>
+</tr>
+<tr>
+<td>Daftar rider, jarak, mode</td>
+<td><code>core/Roster.kt</code>, <code>core/Geo.kt</code>, <code>core/Audience.kt</code></td>
+</tr>
+<tr>
+<td>Link</td>
+<td><code>link/BleMesh.kt</code>, <code>link/WifiLink.kt</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p21-angka-penting">Angka penting</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sampling mic</td>
+<td>16 kHz mono, frame 20 ms</td>
+</tr>
+<tr>
+<td>Bitrate Opus</td>
+<td>24 kbps</td>
+</tr>
+<tr>
+<td>Jitter buffer</td>
+<td>mulai 5, maksimal 12 frame</td>
+</tr>
+<tr>
+<td>TTL mesh</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Port Wi-Fi</td>
+<td>UDP 47015 (suara), TCP 47016 (update)</td>
+</tr>
+<tr>
+<td>Heartbeat</td>
+<td>tiap 200 ms: versi, nama, penanda peran, posisi</td>
+</tr>
+<tr>
+<td>Enkripsi</td>
+<td>AES-GCM, kunci PBKDF2 dari kode grup</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p21-urutan-penyambungan">Urutan penyambungan</h3>
+<ol type="1">
+<li>HP saling mencari lewat BLE.</li>
+<li>Host mengirim nama dan sandi Wi-Fi Direct lewat BLE.</li>
+<li>HP rider masuk ke grup Wi-Fi host.</li>
+</ol>
+<div class="adm"><p class="t">ⓘ Catatan</p><div><p>Karena urutan ini, BLE yang gagal menunda Wi-Fi juga.</p></div></div>
+
+<!-- ==================== 22_build.md ==================== -->
+<h2 id="page-22">Build dan test</h2>
+<div class="sourceCode" id="p22-cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="p22-cb1-1"><a href="#p22-cb1-1" aria-hidden="true" tabindex="-1"></a><span class="va">JAVA_HOME</span><span class="op">=</span>/usr/lib/jvm/java-17-openjdk-amd64 <span class="ex">./gradlew</span> test assembleDebug lintDebug</span></code></pre></div>
+<ul>
+<li>APK: <code>app/build/outputs/apk/debug/app-debug.apk</code></li>
+<li>Naikkan <code>versionCode</code> di <code>app/build.gradle.kts</code> setiap versi baru, supaya update antar HP jalan.</li>
+<li>APK update harus ditandatangani kunci yang sama dengan yang terpasang.</li>
+</ul>
+<div class="adm warn"><p class="t">⚠ Perhatian</p><div><p>Rilis saat ini memakai kunci debug. Bila kunci itu hilang, APK baru tidak bisa menimpa yang lama.</p></div></div>
+<h3 id="p22-log-diagnosis">Log diagnosis</h3>
+<div class="sourceCode" id="p22-cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="p22-cb2-1"><a href="#p22-cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> logcat <span class="at">-s</span> Interkom</span></code></pre></div>
+<p>Baris tiap 2 detik: <code>rider= wifi= suaraMasuk= buang=</code>. <code>buang</code> yang besar berarti link tidak sanggup.</p>
+
+<!-- ==================== 31_status.md ==================== -->
+<h2 id="page-31">Status uji dan pekerjaan lanjutan</h2>
+<p>Kondisi per 31 Des 2026, versi 0.4.1.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+<th>Catatan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit test (24) dan lint</td>
+<td>PASS</td>
+<td></td>
+</tr>
+<tr>
+<td>Suara 2 HP lewat Wi-Fi</td>
+<td>PASS</td>
+<td>log: tidak ada frame terbuang</td>
+</tr>
+<tr>
+<td>Suara lewat BLE saja</td>
+<td>FAIL</td>
+<td>putus-putus; 50 sampai 104 dari sekitar 100 frame terbuang per 2 detik</td>
+</tr>
+<tr>
+<td>Back men-minimize</td>
+<td>PASS</td>
+<td></td>
+</tr>
+<tr>
+<td>Update antar HP</td>
+<td>PASS</td>
+<td>0.3.0 ke 0.3.2; belum diulang di 0.4.x</td>
+</tr>
+<tr>
+<td>Jarak antar rider</td>
+<td>NOT RUN</td>
+<td>di dalam ruangan tidak dapat posisi GPS</td>
+</tr>
+<tr>
+<td>Mode dengar, siaran host, player mengecil</td>
+<td>NOT RUN</td>
+<td></td>
+</tr>
+<tr>
+<td>Mesh 3 HP, layar mati, di atas motor</td>
+<td>NOT RUN</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p31-pekerjaan-lanjutan">Pekerjaan lanjutan</h3>
+<ol type="1">
+<li>Nama dan sandi Wi-Fi diturunkan dari kode grup, supaya tidak menunggu BLE.</li>
+<li>BLE: gabung 3 frame per paket dan turunkan bitrate ke 16 kbps.</li>
+<li>Pesan gagal yang lama dihapus setelah tersambung.</li>
+<li>Berbagi musik dari host; perlu diuji apakah Spotify bisa ditangkap.</li>
+</ol>
+
+
+<footer>
+Interkom-Techpedia · Interkom_Motor · Project pribadi, lisensi MIT.
+Sumber: <code>docs/wiki/*.md</code>.
+Gambar relatif dari <code>./img/</code> — pindahkan folder <code>wiki/</code> secara utuh.
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+try{mermaid.initialize({startOnLoad:true,theme:"neutral",securityLevel:"strict"})}catch(e){}
+// Pencarian sederhana: sorot & gulir ke baris/sel yang cocok (sama seperti wiki DCU).
+function cari(v){
+  v=v.trim().toLowerCase();
+  document.querySelectorAll('main tr').forEach(function(tr){
+    tr.style.outline='';
+    if(v && tr.textContent.toLowerCase().includes(v)){
+      tr.style.outline='2px solid var(--brand)';
+    }
+  });
+  if(v){
+    var hit=[].slice.call(document.querySelectorAll('main tr')).find(function(tr){
+      return tr.textContent.toLowerCase().includes(v);
+    });
+    if(hit) hit.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+</script>
+</body>
+</html>
