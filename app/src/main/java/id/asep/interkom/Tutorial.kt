@@ -13,7 +13,7 @@ val TUTORIAL = listOf(
         listOf(
             "Sambungkan TWS ke HP lewat Bluetooth. Di layar awal harus tertulis \"TWS siap\".",
             "Nyalakan Bluetooth dan Wi-Fi. Wi-Fi tidak perlu tersambung ke jaringan, dan tidak perlu kuota.",
-            "Nyalakan Lokasi kalau ingin melihat jarak antar rider.",
+            "Jarak antar rider mati secara bawaan. Nyalakan di tab \"Alat\" kalau mau, di kedua HP.",
             "Izinkan mic, perangkat di sekitar, dan lokasi saat diminta.",
         ),
     ),
@@ -40,6 +40,7 @@ val TUTORIAL = listOf(
             "Daftar menunjukkan nama rider, jalur sambungan, jarak, dan siapa yang sedang bicara.",
             "\"Mode dengar\": mic kamu mati dan hanya host yang terdengar.",
             "Musik atau video dari aplikasi lain mengecil saat ada yang bicara.",
+            "Nada di TWS menandai rider yang terputus atau tersambung.",
             "Host bisa menyalakan \"Siaran host\" supaya hanya dia yang bicara.",
             "\"Lewat perantara\" artinya suaranya diteruskan oleh rider di antara kalian.",
             "Kalau tidak ada rider di antara dua orang yang berjauhan, sambungan akan terputus.",

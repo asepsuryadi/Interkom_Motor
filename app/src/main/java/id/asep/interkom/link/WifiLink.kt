@@ -2,8 +2,8 @@
  * MODUL: WifiLink.kt   LOKASI: link/
  * APA INI: link Wi-Fi Direct + UDP untuk jalur suara utama.
  *             Satu host melayani beberapa rider; tiap alamat jadi satu link mesh.
- * CARA KERJA: host membuat grup dengan nama/passphrase acak; client bergabung memakai kredensial
- *             yang dikirim lewat BLE. Host selalu beralamat 192.168.49.1 (aturan Wi-Fi Direct Android).
+ * CARA KERJA: nama/passphrase grup diturunkan dari kode grup, jadi client bisa bergabung
+ *             tanpa menunggu BLE. Host selalu beralamat 192.168.49.1 (aturan Wi-Fi Direct Android).
  */
 @file:SuppressLint("MissingPermission")
 
@@ -19,7 +19,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 private const val PORT = 47015
@@ -63,15 +62,13 @@ class WifiLink(
         }
     }
 
-    fun createGroup() {
+    /** info = "name\npassphrase". */
+    fun createGroup(info: String) {
         val (m, c) = available() ?: return
-        val random = SecureRandom()
-        fun pick(n: Int) = String(CharArray(n) { ALPHABET[random.nextInt(ALPHABET.length)] })
-        val name = "DIRECT-${pick(2)}-Interkom"
-        val pass = pick(16)
+        val (name, pass) = info.split("\n")
         // Remove a group left over from a previous run; creating fails while one exists.
         m.removeGroup(c, action("") { m.createGroup(c, config(name, pass), action("Grup Wi-Fi") {
-            credentials = "$name\n$pass"
+            credentials = info
             onStatus("Wi-Fi: grup siap")
         }) })
     }
@@ -81,7 +78,8 @@ class WifiLink(
         val parts = info.split("\n")
         if (parts.size != 2) return
         onStatus("Wi-Fi: bergabung")
-        m.connect(c, config(parts[0], parts[1]), action("Gabung Wi-Fi") {})
+        // An earlier attempt that is still pending would make connect() fail as busy.
+        m.cancelConnect(c, action("") { m.connect(c, config(parts[0], parts[1]), action("Gabung Wi-Fi") {}) })
     }
 
     private fun available(): Pair<WifiP2pManager, WifiP2pManager.Channel>? {
@@ -113,9 +111,5 @@ class WifiLink(
         m.cancelConnect(c, null)
         m.removeGroup(c, null)
         c.close()
-    }
-
-    private companion object {
-        const val ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
     }
 }

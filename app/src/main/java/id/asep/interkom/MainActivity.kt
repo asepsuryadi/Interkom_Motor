@@ -72,6 +72,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         recorder = RecordTest(applicationContext)
+        EventLog.init(applicationContext)
         val filter = IntentFilter(INSTALL_ACTION)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(installStatus, filter, RECEIVER_NOT_EXPORTED)
         else registerReceiver(installStatus, filter)
@@ -417,10 +418,12 @@ class MainActivity : Activity() {
             toolStatus(runCatching { Updater.install(this) }.getOrElse { "Gagal memasang: ${it.message}" })
         }, 10)
 
-        content.add(toggle("Bagikan lokasiku ke grup (untuk jarak antar rider)", prefs.getBoolean(PREF_SHARE_LOCATION, true)) { on ->
+        content.add(toggle("Bagikan lokasiku ke grup (untuk jarak antar rider)", prefs.getBoolean(PREF_SHARE_LOCATION, false)) { on ->
             prefs.edit().putBoolean(PREF_SHARE_LOCATION, on).apply()
             if (on && !hasLocationPermission(this)) requestLocation()
         }, 20)
+
+        content.add(action("Bagikan log", Palette.CARD, Palette.TEXT) { shareLog() }, 10)
 
         content.add(label("Uji mic TWS (rekam sebelum jalan)", 18f, bold = true), 24)
         fun test(title: String, run: () -> Unit) = content.add(action(title, Palette.CARD, Palette.TEXT) {
@@ -433,6 +436,15 @@ class MainActivity : Activity() {
         test("Putar hasil tanpa peredam") { recorder.play(false, ::toolStatus) }
         content.add(action("Stop rekam / putar", Palette.BACKGROUND, Palette.TEXT, Palette.OUTLINE) { recorder.stop() }, 10)
         live = { status.text = toolMessage.ifEmpty { IntercomService.lastStatus } }
+    }
+
+    private fun shareLog() {
+        val uri = runCatching { EventLog.export(this) }.getOrNull()
+            ?: return toast("Belum ada log. Mulai satu percakapan dulu.")
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, "Bagikan log"))
+        toolStatus("Log juga tersimpan di folder Download")
     }
 
     /** Messages for the Alat screen; safe to call from any thread. */
@@ -461,7 +473,7 @@ class MainActivity : Activity() {
     private fun requestMissing() {
         val ask = missing().toMutableList()
         // Location and notification permissions are optional: talking works without them.
-        if (prefs.getBoolean(PREF_SHARE_LOCATION, true) && !hasLocationPermission(this)) ask += LOCATION
+        if (prefs.getBoolean(PREF_SHARE_LOCATION, false) && !hasLocationPermission(this)) ask += LOCATION
         if (Build.VERSION.SDK_INT >= 33) ask += Manifest.permission.POST_NOTIFICATIONS
         if (ask.isNotEmpty()) requestPermissions(ask.toTypedArray(), 1)
     }

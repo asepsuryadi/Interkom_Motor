@@ -20,6 +20,9 @@
 | Siaran host | host | mic semua rider mati, hanya host yang bicara |
 
 - Back atau swipe men-minimize aplikasi; interkom tetap jalan sampai **Berhenti**.
+- Nada pendek di TWS saat rider terputus atau tersambung.
+- Jarak mati secara bawaan; nyalakan **Bagikan lokasiku** di tab **Alat**.
+- Setelah uji jalan: **Alat**, **Bagikan log**.
 - Musik atau video dari aplikasi lain diminta mengecil saat ada suara dari interkom.
 
 ## Arti tulisan jarak

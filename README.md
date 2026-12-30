@@ -41,7 +41,7 @@ berganti; siapa pun yang tahu kode lama bisa ikut mendengar selama kode itu masi
 
 - Petunjuk di dalam aplikasi: **Cara pakai** (tour 6 langkah, muncul sekali setelah mengisi nama, dan bisa dibuka lagi).
 - Nama diisi saat pertama kali membuka aplikasi, dan tampil di daftar rider.
-- Jarak antar rider dihitung dari GPS (garis lurus, galat umumnya beberapa meter), dengan lokasi jaringan sebagai cadangan yang lebih kasar. Matikan lewat tab **Alat**.
+- Jarak antar rider dihitung dari GPS (garis lurus, galat umumnya beberapa meter), dengan lokasi jaringan sebagai cadangan yang lebih kasar. Mati secara bawaan; nyalakan lewat tab **Alat**.
   Posisi hanya dikirim terenkripsi ke anggota grup.
 
 ## Update dari HP pasangan
@@ -64,7 +64,8 @@ APK harus dibuild di laptop yang sama (kunci `~/.android/debug.keystore`); Andro
 - Baru diuji singkat di dua HP (Android 14 dan 16): ngobrol lewat Wi-Fi Direct berjalan.
 - Versi 0.3 (mesh) tidak bisa berbicara dengan versi 0.2; semua HP harus diperbarui lewat USB.
 - Lewat BLE saja suara masih sering putus-putus; lewat Wi-Fi lancar (diuji 2 HP).
-- Wi-Fi baru dicoba setelah BLE tersambung, sehingga penyambungan bisa lambat.
+- Enkripsi memakai kunci dari kode 6 digit: orang yang merekam paketnya kemungkinan bisa menebak kodenya
+  dengan komputer, lalu membuka suara dan posisi. Anggap cukup untuk obrolan antar teman saja.
 - Belum diuji: mesh 3 HP atau lebih, layar mati, jarak antar rider, mode dengar, siaran host, pengecilan
   player, dan di atas motor.
 - Sudah diuji: update dari HP pasangan lewat Wi-Fi (0.3.0 ke 0.3.2, Android 16). Aplikasi tertutup sendiri saat

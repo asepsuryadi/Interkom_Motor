@@ -33,10 +33,7 @@ flowchart LR
 | Heartbeat | tiap 200 ms: versi, nama, penanda peran, posisi |
 | Enkripsi | AES-GCM, kunci PBKDF2 dari kode grup |
 
-## Urutan penyambungan
+## Penyambungan
 
-1. HP saling mencari lewat BLE.
-2. Host mengirim nama dan sandi Wi-Fi Direct lewat BLE.
-3. HP rider masuk ke grup Wi-Fi host.
-
-> Karena urutan ini, BLE yang gagal menunda Wi-Fi juga.
+- Nama dan sandi Wi-Fi Direct diturunkan dari kode grup, jadi HP rider langsung mencoba masuk ke Wi-Fi host.
+- BLE berjalan bersamaan untuk mencari rider dan sebagai cadangan.

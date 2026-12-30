@@ -101,7 +101,7 @@ saat dibuka; gambar PNG tetap tampil offline.</div></div>
 <tbody>
 <tr>
 <td>Versi</td>
-<td>0.4.1 (pre-release)</td>
+<td>0.5.0 (belum dirilis; APK rilis terakhir 0.4.1)</td>
 </tr>
 <tr>
 <td>Android</td>
@@ -173,6 +173,9 @@ saat dibuka; gambar PNG tetap tampil offline.</div></div>
 </table></div>
 <ul>
 <li>Back atau swipe men-minimize aplikasi; interkom tetap jalan sampai <strong>Berhenti</strong>.</li>
+<li>Nada pendek di TWS saat rider terputus atau tersambung.</li>
+<li>Jarak mati secara bawaan; nyalakan <strong>Bagikan lokasiku</strong> di tab <strong>Alat</strong>.</li>
+<li>Setelah uji jalan: <strong>Alat</strong>, <strong>Bagikan log</strong>.</li>
 <li>Musik atau video dari aplikasi lain diminta mengecil saat ada suara dari interkom.</li>
 </ul>
 <h3 id="p11-arti-tulisan-jarak">Arti tulisan jarak</h3>
@@ -292,13 +295,11 @@ saat dibuka; gambar PNG tetap tampil offline.</div></div>
 </tr>
 </tbody>
 </table></div>
-<h3 id="p21-urutan-penyambungan">Urutan penyambungan</h3>
-<ol type="1">
-<li>HP saling mencari lewat BLE.</li>
-<li>Host mengirim nama dan sandi Wi-Fi Direct lewat BLE.</li>
-<li>HP rider masuk ke grup Wi-Fi host.</li>
-</ol>
-<div class="adm"><p class="t">ⓘ Catatan</p><div><p>Karena urutan ini, BLE yang gagal menunda Wi-Fi juga.</p></div></div>
+<h3 id="p21-penyambungan">Penyambungan</h3>
+<ul>
+<li>Nama dan sandi Wi-Fi Direct diturunkan dari kode grup, jadi HP rider langsung mencoba masuk ke Wi-Fi host.</li>
+<li>BLE berjalan bersamaan untuk mencari rider dan sebagai cadangan.</li>
+</ul>
 
 <!-- ==================== 22_build.md ==================== -->
 <h2 id="page-22">Build dan test</h2>
@@ -315,7 +316,7 @@ saat dibuka; gambar PNG tetap tampil offline.</div></div>
 
 <!-- ==================== 31_status.md ==================== -->
 <h2 id="page-31">Status uji dan pekerjaan lanjutan</h2>
-<p>Kondisi per 31 Des 2026, versi 0.4.1.</p>
+<p>Kondisi per 31 Des 2026. Baris PASS/FAIL dari 0.4.1; perubahan 0.5.0 belum diuji di HP.</p>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -367,12 +368,19 @@ saat dibuka; gambar PNG tetap tampil offline.</div></div>
 </tr>
 </tbody>
 </table></div>
-<h3 id="p31-pekerjaan-lanjutan">Pekerjaan lanjutan</h3>
+<h3 id="p31-syarat-lulus-uji-jalan">Syarat lulus uji jalan</h3>
+<p>2 motor, 30 menit, 40 sampai 60 km/jam, layar mati:</p>
+<ul>
+<li>terputus paling banyak 2 kali, tersambung lagi sendiri dalam 10 detik;</li>
+<li>minimal 8 dari 10 kalimat bisa diulang benar oleh pendengar;</li>
+<li>layar tidak disentuh selama jalan.</li>
+</ul>
+<p>Fitur baru dibekukan sampai syarat ini terpenuhi.</p>
+<h3 id="p31-ditunda">Ditunda</h3>
 <ol type="1">
-<li>Nama dan sandi Wi-Fi diturunkan dari kode grup, supaya tidak menunggu BLE.</li>
-<li>BLE: gabung 3 frame per paket dan turunkan bitrate ke 16 kbps.</li>
-<li>Pesan gagal yang lama dihapus setelah tersambung.</li>
-<li>Berbagi musik dari host; perlu diuji apakah Spotify bisa ditangkap.</li>
+<li>BLE: gabung 3 frame per paket, bitrate 16 kbps.</li>
+<li>Berbagi musik dari host.</li>
+<li>Pengganti host otomatis.</li>
 </ol>
 
 
