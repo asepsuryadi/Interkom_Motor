@@ -35,6 +35,23 @@ private const val REJOIN_MS = 15_000L
 private const val VOICE_IDLE_MS = 10_000L
 private const val WIFI_PEER_TIMEOUT_MS = 5000L
 
+/** What the screen shows about a running session. */
+data class TalkState(
+    val active: Boolean = false,
+    val code: String = "",
+    val riders: List<Rider> = emptyList(),
+    val sending: Boolean = false,
+    val gps: String = "",
+    val host: Boolean = false,
+    val listenOnly: Boolean = false,
+    val broadcast: Boolean = false,
+    val muted: Boolean = false,
+    val hostReachable: Boolean = true, // false only once the service has looked for one
+)
+
+const val PREFS = "interkom"
+const val PREF_SHARE_LOCATION = "share_location"
+
 class IntercomService : Service() {
     @Volatile private var running = false
     private var session: Session? = null
@@ -42,6 +59,11 @@ class IntercomService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == SET_AUDIENCE) {
+            val on = intent.getBooleanExtra(ON, false)
+            session?.setAudience(intent.getBooleanExtra(HOST, false), on) ?: stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action == SEND_UPDATE) {
             session?.sendUpdate() ?: stopSelf()
             return START_NOT_STICKY
@@ -55,9 +77,13 @@ class IntercomService : Service() {
             // The microphone service type only exists from Android 11.
             var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             if (Build.VERSION.SDK_INT >= 30) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            // Android rejects the location type without the permission.
+            if (hasLocationPermission(this)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             startForeground(1, notification(), type)
             active = true
-            session = Session(intent.getBooleanExtra(HOST, false), code).also { it.start() }
+            publish(TalkState(active = true, code = code, host = intent.getBooleanExtra(HOST, false)))
+            val name = intent.getStringExtra(NAME).orEmpty()
+            session = Session(intent.getBooleanExtra(HOST, false), code, name).also { it.start() }
         }
         return START_NOT_STICKY
     }
@@ -66,7 +92,8 @@ class IntercomService : Service() {
         session?.stop()
         session = null
         active = false
-        report("Berhenti")
+        publish(TalkState())
+        report("")
     }
 
     private fun notification(): Notification {
@@ -77,7 +104,16 @@ class IntercomService : Service() {
             .setContentTitle("Interkom aktif").setContentIntent(open).setOngoing(true).build()
     }
 
-    private inner class Session(private val isHost: Boolean, private val code: String) {
+    private inner class Session(private val isHost: Boolean, private val code: String, private val name: String) {
+        private val roster = Roster()
+        private val gps = Gps(applicationContext)
+        private val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        @Volatile private var sending = false
+        private val audience = Audience(isHost)
+
+        fun setAudience(forHost: Boolean, on: Boolean) {
+            if (forHost) audience.broadcast = on else audience.listenOnly = on
+        }
         /** Playback state for one rider. */
         private inner class Voice {
             // Deeper than the default: BLE and relays deliver unevenly (adds about 40 ms delay).
@@ -127,7 +163,6 @@ class IntercomService : Service() {
                     onError = ::report,
                 ).also { it.start() }
                 if (isHost) wifi?.createGroup()
-                if (!routeToHeadset(applicationContext)) report("TWS tidak terdeteksi, memakai mic/speaker HP")
                 run("Mic", ::capture)
                 run("Speaker", ::playback)
                 heartbeat(net)
@@ -167,12 +202,17 @@ class IntercomService : Service() {
         private fun deliver(packet: Packet, wifiFrom: InetAddress?) {
             when (packet.type) {
                 Packet.AUDIO -> voices.getOrPut(packet.source) { Voice() }.let {
+                    roster.audio(packet.source, now())
                     audioIn.incrementAndGet()
                     it.lastMs = now()
                     it.jitter.push(packet.seq, packet.payload)
                 }
-                Packet.HEARTBEAT -> if (packet.payload.size == 4) {
-                    versions[packet.source] = ByteBuffer.wrap(packet.payload).int
+                Packet.HEARTBEAT -> Hello.decode(packet.payload)?.let {
+                    versions[packet.source] = it.version
+                    roster.heartbeat(packet.source, it, now())
+                    if (it.flags and FLAG_HOST != 0) {
+                        audience.hostHello(packet.source, it.flags and FLAG_BROADCAST != 0, now())
+                    }
                 }
                 // Updates only travel over a direct Wi-Fi hop.
                 Packet.UPDATE_OFFER -> if (wifiFrom != null) Offer.decode(packet.payload)?.let { receiveUpdate(wifiFrom, it) }
@@ -184,13 +224,28 @@ class IntercomService : Service() {
         }
 
         private fun capture() {
+            while (running) {
+                if (audience.muted(now())) {
+                    sending = false
+                    releaseHeadset(applicationContext)
+                    while (running && audience.muted(now())) Thread.sleep(HEARTBEAT_MS)
+                } else {
+                    if (!routeToHeadset(applicationContext)) report("TWS tidak terdeteksi, memakai mic/speaker HP")
+                    talk()
+                }
+            }
+        }
+
+        /** Sends the mic until the session stops or this rider is muted. */
+        private fun talk() {
             val frame = ByteArray(FRAME_BYTES)
             val gate = VoiceGate()
             Mic(noiseSuppression = true).use { mic ->
                 OpusCodec.encoder().use { encoder ->
-                    while (running && mic.read(frame)) {
+                    while (running && !audience.muted(now()) && mic.read(frame)) {
                         // Only talk goes on air; with several riders, silence would flood the radio.
                         val speaking = gate.isSpeech(frame)
+                        sending = speaking
                         for (opus in encoder.process(frame)) {
                             if (speaking) mesh?.originate(Packet.AUDIO, opus, now())
                         }
@@ -203,10 +258,18 @@ class IntercomService : Service() {
             val samples = PLAYBACK_RATE / 1000 * FRAME_MS
             val out = ShortArray(samples)
             val part = ShortArray(samples)
-            val track = speaker(PLAYBACK_RATE)
+            var listening = audience.muted(now())
+            var track = speaker(PLAYBACK_RATE, media = listening)
+            val ducker = Ducker(applicationContext)
             try {
                 while (running) {
+                    if (audience.muted(now()) != listening) {
+                        listening = !listening
+                        track.release()
+                        track = speaker(PLAYBACK_RATE, media = listening)
+                    }
                     out.fill(0)
+                    var heard = false
                     for ((source, voice) in voices) {
                         if (now() - voice.lastMs > VOICE_IDLE_MS) {
                             voice.decoder?.close()
@@ -222,22 +285,33 @@ class IntercomService : Service() {
                         }
                         if (voice.pending.isEmpty()) continue
                         for (i in part.indices) part[i] = voice.pending.poll() ?: 0
-                        mix(out, part)
+                        // Others are still received (and relayed), just not played.
+                        if (audience.hears(source, now())) {
+                            mix(out, part)
+                            heard = true
+                        }
                     }
+                    ducker.update(heard, now())
                     // The blocking write paces this loop at real time.
                     track.write(out, 0, out.size)
                 }
             } finally {
                 voices.values.forEach { it.decoder?.close() }
                 track.release()
+                ducker.release()
             }
         }
 
         private fun heartbeat(net: Mesh) {
             var tick = 0
-            var shown = ""
             while (running) {
-                net.originate(Packet.HEARTBEAT, ByteBuffer.allocate(4).putInt(version).array(), now())
+                val share = prefs.getBoolean(PREF_SHARE_LOCATION, true)
+                gps.enable(share)
+                val position = gps.position()
+                val flags = (if (isHost) FLAG_HOST else 0) or
+                    (if (audience.muted(now())) FLAG_LISTENING else 0) or
+                    (if (isHost && audience.broadcast) FLAG_BROADCAST else 0)
+                net.originate(Packet.HEARTBEAT, Hello(version, name, position, flags).encode(), now())
                 val credentials = wifi?.credentials
                 if (isHost && credentials != null && tick % WIFI_INFO_EVERY == 0) {
                     net.originate(Packet.WIFI_INFO, credentials.toByteArray(), now())
@@ -250,18 +324,21 @@ class IntercomService : Service() {
                         }
                     }
                 }
-                val members = net.members(now()).size
-                val direct = net.directNeighbors(now())
+                val riders = roster.list(now(), position) { net.via(it, now()) }
                 if (tick % WIFI_INFO_EVERY == 0) {
-                    Log.i(TAG, "rider=$members wifi=${net.wifiNeighbors(now())} suaraMasuk=${audioIn.getAndSet(0)} buang=${ble?.takeDropped()}")
+                    Log.i(TAG, "rider=${net.members(now()).size} wifi=${net.wifiNeighbors(now())} suaraMasuk=${audioIn.getAndSet(0)} buang=${ble?.takeDropped()}")
                 }
-                val state = if (members == 0) {
-                    "Mencari rider lain"
-                } else {
-                    "$members rider terhubung (${members - direct.coerceAtMost(members)} lewat perantara), " +
-                        if (net.wifiNeighbors(now()) > 0) "Wi-Fi + BLE" else "BLE"
-                }
-                if (state != shown) report(state.also { shown = it })
+                publish(
+                    TalkState(
+                        true, code, riders, sending,
+                        gps = if (share) gps.problem() else "Jarak dimatikan",
+                        host = isHost,
+                        listenOnly = audience.listenOnly,
+                        broadcast = if (isHost) audience.broadcast else audience.hostIsBroadcasting(now()),
+                        muted = audience.muted(now()),
+                        hostReachable = audience.hostReachable(now()),
+                    ),
+                )
                 tick++
                 Thread.sleep(HEARTBEAT_MS)
             }
@@ -311,6 +388,7 @@ class IntercomService : Service() {
 
         fun stop() {
             running = false
+            gps.enable(false)
             ble?.close()
             wifi?.close()
             val all = synchronized(threads) { threads.toList() }
@@ -325,23 +403,41 @@ class IntercomService : Service() {
     companion object {
         private const val HOST = "host"
         private const val CODE = "code"
+        private const val NAME = "name"
+        private const val ON = "on"
+        private const val SET_AUDIENCE = "id.asep.interkom.SET_AUDIENCE"
         private const val SEND_UPDATE = "id.asep.interkom.SEND_UPDATE"
 
         @Volatile var active = false
             private set
-        @Volatile var listener: ((String) -> Unit)? = null
-        @Volatile var lastStatus = "Siap"
+        @Volatile var listener: (() -> Unit)? = null
+        @Volatile var lastStatus = ""
             private set
+        @Volatile var state = TalkState()
+            private set
+
+        private fun publish(next: TalkState) {
+            if (next == state) return
+            state = next
+            listener?.invoke()
+        }
 
         fun report(status: String) {
             Log.i(TAG, "status: $status")
             lastStatus = status
-            listener?.invoke(status)
+            listener?.invoke()
         }
 
-        fun start(context: Context, host: Boolean, code: String) {
+        fun start(context: Context, host: Boolean, code: String, name: String) {
             context.startForegroundService(
-                Intent(context, IntercomService::class.java).putExtra(HOST, host).putExtra(CODE, code),
+                Intent(context, IntercomService::class.java).putExtra(HOST, host).putExtra(CODE, code).putExtra(NAME, name),
+            )
+        }
+
+        /** forHost = true toggles the host's broadcast, false this rider's listen mode. */
+        fun setAudience(context: Context, forHost: Boolean, on: Boolean) {
+            context.startService(
+                Intent(context, IntercomService::class.java).setAction(SET_AUDIENCE).putExtra(HOST, forHost).putExtra(ON, on),
             )
         }
 

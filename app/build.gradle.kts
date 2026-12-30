@@ -9,8 +9,8 @@ android {
         applicationId = "id.asep.interkom"
         minSdk = 29 // L2CAP CoC, Opus MediaCodec and WifiP2pConfig.Builder all need Android 10
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.2"
+        versionCode = 8
+        versionName = "0.4.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

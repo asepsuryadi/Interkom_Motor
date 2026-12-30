@@ -35,6 +35,13 @@ class Mesh(val selfId: Int, private val crypto: Crypto) {
 
     @Synchronized fun wifiNeighbors(now: Long): Int = wifi.values.count { it.route(now) != Route.BLE }
 
+    /** How a rider is reached right now. */
+    @Synchronized fun via(source: Int, now: Long): Via = when {
+        wifi[source]?.route(now)?.let { it != Route.BLE } == true -> Via.WIFI
+        links.values.any { !it.isWifi && it.neighbor == source } -> Via.BLE
+        else -> Via.RELAY
+    }
+
     @Synchronized fun neighborOn(linkId: String): Int? = links[linkId]?.neighbor
 
     /** Creates a packet from this phone and sends it to every neighbour. */
