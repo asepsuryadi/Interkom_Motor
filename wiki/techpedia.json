@@ -1,0 +1,11 @@
+{
+  "nama": "Interkom-Techpedia",
+  "subjudul": "Interkom antar HP lewat TWS",
+  "judul": "Wiki Interkom Motor",
+  "crumb": ["Freelance", "Interkom Motor"],
+  "sumber_md": "docs/wiki",
+  "berkas_html": "wiki-interkom.html",
+  "project": "Interkom_Motor",
+  "kaki": "Project pribadi, lisensi MIT.",
+  "grup": {"0": "Pendahuluan", "1": "Pemakaian", "2": "Teknis", "3": "Status"}
+}
