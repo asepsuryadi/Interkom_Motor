@@ -1,8 +1,8 @@
 id	fitur	perintah_uji	status	bukti
-F01	Protokol, enkripsi, jitter buffer	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.CoreTest	PASS	2026-12-31 b69ecaa+lokal
-F02	Mesh dan relay	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.MeshTest	PASS	2026-12-31 b69ecaa+lokal
-F03	Daftar rider dan jarak	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.RosterTest	PASS	2026-12-31 b69ecaa+lokal
-F04	Mode dengar dan siaran host (aturan)	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.AudienceTest	PASS	2026-12-31 b69ecaa+lokal
+F01	Protokol, enkripsi, jitter buffer	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.CoreTest	PASS	2026-12-31 7344f54
+F02	Mesh dan relay	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.MeshTest	PASS	2026-12-31 7344f54
+F03	Daftar rider dan jarak	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.RosterTest	PASS	2026-12-31 7344f54
+F04	Mode dengar dan siaran host (aturan)	JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew -q testDebugUnitTest --tests id.asep.interkom.core.AudienceTest	PASS	2026-12-31 7344f54
 F05	Suara 2 HP lewat Wi-Fi (di HP)	-	NOT RUN	-
 F06	Suara lewat BLE saja (di HP)	-	NOT RUN	-
 F07	Jarak di luar ruangan (di HP)	-	NOT RUN	-
