@@ -86,12 +86,13 @@ object Updater {
                 apk.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
-            val result = Intent(context, MainActivity::class.java).setAction(INSTALL_ACTION)
+            // A broadcast is not subject to the background activity start limits that hid failures before.
+            val result = Intent(INSTALL_ACTION).setPackage(context.packageName)
             // The system fills in the status extras, so the PendingIntent has to be mutable.
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            session.commit(PendingIntent.getActivity(context, id, result, flags).intentSender)
+            session.commit(PendingIntent.getBroadcast(context, id, result, flags).intentSender)
         }
-        return "Memasang, konfirmasi di dialog yang muncul"
+        return "Memasang… konfirmasi dialog yang muncul. Aplikasi akan tertutup, buka lagi setelahnya."
     }
 }

@@ -30,6 +30,20 @@ berganti; siapa pun yang tahu kode lama bisa ikut mendengar selama kode itu masi
 - Mesh tidak bisa menyambung celah: kalau tidak ada rider dalam jangkauan, sambungan putus.
 - Perkiraan 3 sampai 5 rider; **belum diuji** dengan lebih dari 2 HP.
 
+## Mode dengar dan siaran host
+
+- **Mode dengar** (tiap rider): mic mati, hanya host yang terdengar.
+- **Siaran host** (khusus host): semua rider lain hanya mendengar. Berakhir sendiri bila host tidak terjangkau.
+- Player lain (musik, video) diminta mengecil selama ada suara dari interkom; reaksinya tergantung aplikasinya.
+- Belum diuji di HP, termasuk apakah kualitas TWS membaik saat mic mati.
+
+## Nama dan jarak
+
+- Petunjuk di dalam aplikasi: **Cara pakai** (tour 6 langkah, muncul sekali setelah mengisi nama, dan bisa dibuka lagi).
+- Nama diisi saat pertama kali membuka aplikasi, dan tampil di daftar rider.
+- Jarak antar rider dihitung dari GPS (garis lurus, galat umumnya beberapa meter), dengan lokasi jaringan sebagai cadangan yang lebih kasar. Matikan lewat tab **Alat**.
+  Posisi hanya dikirim terenkripsi ke anggota grup.
+
 ## Update dari HP pasangan
 
 1. Pasang versi baru (naikkan `versionCode`) di **satu** HP.
@@ -49,7 +63,10 @@ APK harus dibuild di laptop yang sama (kunci `~/.android/debug.keystore`); Andro
 - Kode 6 digit bisa ditebak secara offline oleh orang yang sengaja merekam lalu lintasnya.
 - Baru diuji singkat di dua HP (Android 14 dan 16): ngobrol lewat Wi-Fi Direct berjalan.
 - Versi 0.3 (mesh) tidak bisa berbicara dengan versi 0.2; semua HP harus diperbarui lewat USB.
-- Belum diuji: mesh 3 HP atau lebih, jalur BLE, layar mati, jarak, dan di atas motor.
+- Lewat BLE saja suara masih sering putus-putus; lewat Wi-Fi lancar (diuji 2 HP).
+- Wi-Fi baru dicoba setelah BLE tersambung, sehingga penyambungan bisa lambat.
+- Belum diuji: mesh 3 HP atau lebih, layar mati, jarak antar rider, mode dengar, siaran host, pengecilan
+  player, dan di atas motor.
 - Sudah diuji: update dari HP pasangan lewat Wi-Fi (0.3.0 ke 0.3.2, Android 16). Aplikasi tertutup sendiri saat
   pemasangan selesai; buka lagi secara manual. Play Protect bisa meminta konfirmasi tambahan.
 

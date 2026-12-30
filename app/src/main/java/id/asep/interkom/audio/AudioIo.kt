@@ -17,15 +17,22 @@ const val MIC_RATE = 16_000
 const val FRAME_MS = 20
 const val FRAME_BYTES = MIC_RATE / 1000 * FRAME_MS * 2 // 16-bit mono
 
+private fun isHeadset(type: Int) =
+    type == AudioDeviceInfo.TYPE_BLE_HEADSET || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+
+/** Name of the connected Bluetooth headset, or null. */
+fun headsetName(context: Context): String? = context.getSystemService(AudioManager::class.java)
+    .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+    .firstOrNull { isHeadset(it.type) || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+    ?.productName?.toString()
+
 /** Routes call audio to the TWS. Returns false when no Bluetooth headset is available. */
 @Suppress("DEPRECATION")
 fun routeToHeadset(context: Context): Boolean {
     val am = context.getSystemService(AudioManager::class.java)
     am.mode = AudioManager.MODE_IN_COMMUNICATION
     if (Build.VERSION.SDK_INT >= 31) {
-        val device = am.availableCommunicationDevices.firstOrNull {
-            it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-        } ?: return false
+        val device = am.availableCommunicationDevices.firstOrNull { isHeadset(it.type) } ?: return false
         return am.setCommunicationDevice(device)
     }
     if (!am.isBluetoothScoAvailableOffCall) return false
@@ -81,9 +88,11 @@ class Mic(noiseSuppression: Boolean) : AutoCloseable {
     }
 }
 
-fun speaker(sampleRate: Int): AudioTrack = AudioTrack.Builder()
+/** media = true plays like music (better headset quality) when the mic is off. */
+fun speaker(sampleRate: Int, media: Boolean = false): AudioTrack = AudioTrack.Builder()
     .setAudioAttributes(
-        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+        AudioAttributes.Builder()
+            .setUsage(if (media) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
     )
     .setAudioFormat(
@@ -98,3 +107,34 @@ fun speaker(sampleRate: Int): AudioTrack = AudioTrack.Builder()
     )
     .build()
     .apply { play() }
+
+private const val DUCK_HOLD_MS = 1500L // bridges the pauses between words
+
+/**
+ * Asks other apps (music, video) to lower their volume while the intercom is talking.
+ * Each app decides how to react: most duck, some pause. Used from the playback thread only.
+ */
+class Ducker(context: Context) {
+    private val manager = context.getSystemService(AudioManager::class.java)
+    private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).build())
+        .build()
+    private var ducking = false
+    private var lastVoiceMs = 0L
+
+    fun update(voiceHeard: Boolean, now: Long) {
+        if (voiceHeard) {
+            lastVoiceMs = now
+            if (!ducking) {
+                ducking = manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            }
+        } else if (ducking && now - lastVoiceMs > DUCK_HOLD_MS) {
+            release()
+        }
+    }
+
+    fun release() {
+        if (ducking) manager.abandonAudioFocusRequest(request)
+        ducking = false
+    }
+}
