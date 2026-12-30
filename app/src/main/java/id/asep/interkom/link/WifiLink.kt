@@ -1,6 +1,7 @@
 /*
  * MODUL: WifiLink.kt   LOKASI: link/
  * APA INI: link Wi-Fi Direct + UDP untuk jalur suara utama.
+ *             Satu host melayani beberapa rider; tiap alamat jadi satu link mesh.
  * CARA KERJA: host membuat grup dengan nama/passphrase acak; client bergabung memakai kredensial
  *             yang dikirim lewat BLE. Host selalu beralamat 192.168.49.1 (aturan Wi-Fi Direct Android).
  */
@@ -16,28 +17,24 @@ import android.os.Looper
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 private const val PORT = 47015
-private const val HOST_IP = "192.168.49.1"
+const val HOST_IP = "192.168.49.1"
 
 class WifiLink(
     context: Context,
-    private val isHost: Boolean,
-    /** Return true only for authentic packets; the host then replies to that address. */
-    private val onData: (ByteArray) -> Boolean,
+    /** Called for every datagram with the sender's address; authentication happens in the mesh. */
+    private val onData: (InetAddress, ByteArray) -> Unit,
     private val onStatus: (String) -> Unit,
 ) {
     private val manager = context.getSystemService(WifiP2pManager::class.java)
     private val channel = manager?.initialize(context, Looper.getMainLooper(), null)
     private val socket = DatagramSocket(PORT)
-    @Volatile private var peer: InetSocketAddress? = if (isHost) null else InetSocketAddress(HOST_IP, PORT)
     @Volatile private var running = true
-
-    /** Address of the other phone, once known. */
-    val peerAddress get() = peer?.address
 
     /** "name\npassphrase", non-null once the host group exists. */
     @Volatile var credentials: String? = null
@@ -50,7 +47,7 @@ class WifiLink(
                 try {
                     val packet = DatagramPacket(buffer, buffer.size)
                     socket.receive(packet)
-                    if (onData(buffer.copyOf(packet.length)) && isHost) peer = packet.socketAddress as InetSocketAddress
+                    onData(packet.address, buffer.copyOf(packet.length))
                 } catch (e: IOException) {
                     if (running) Thread.sleep(200)
                 }
@@ -58,10 +55,9 @@ class WifiLink(
         }
     }
 
-    fun send(data: ByteArray) {
-        val to = peer ?: return
+    fun send(to: InetAddress, data: ByteArray) {
         try {
-            socket.send(DatagramPacket(data, data.size, to))
+            socket.send(DatagramPacket(data, data.size, InetSocketAddress(to, PORT)))
         } catch (e: IOException) {
             // Expected while the group is not formed yet; BLE carries the audio meanwhile.
         }

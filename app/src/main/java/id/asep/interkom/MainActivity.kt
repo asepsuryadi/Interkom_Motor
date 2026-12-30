@@ -1,6 +1,6 @@
 /*
  * MODUL: MainActivity.kt
- * APA INI: satu layar: interkom (host/gabung/stop) dan uji rekam mic TWS.
+ * APA INI: satu layar: interkom (buat grup/gabung/stop) dan uji rekam mic TWS.
  */
 package id.asep.interkom
 
@@ -17,10 +17,14 @@ import android.widget.*
 import id.asep.interkom.audio.RecordTest
 import java.security.SecureRandom
 
+private const val PREF_CODE = "code"
+private const val CODE_LENGTH = 6
+
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var codeField: EditText
     private lateinit var recorder: RecordTest
+    private val prefs by lazy { getSharedPreferences("interkom", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,19 +51,24 @@ class MainActivity : Activity() {
         text("Interkom Motor", 26f)
         status = text(IntercomService.lastStatus, 18f)
         codeField = EditText(this).apply {
-            hint = "Kode 6 digit dari host"
+            hint = "Kode 6 digit grup"
+            setText(prefs.getString(PREF_CODE, ""))
             inputType = InputType.TYPE_CLASS_NUMBER
             textSize = 22f
         }.also(layout::addView)
 
-        button("Jadi host") {
-            val code = (100_000 + SecureRandom().nextInt(900_000)).toString()
-            codeField.setText(code)
+        button("Buat grup") {
+            // Reuses the saved (or typed) code, so members do not have to retype it every ride.
+            val code = codeField.text.toString().takeIf { it.length == CODE_LENGTH } ?: newCode()
             talk(host = true, code)
         }
         button("Gabung") {
             val code = codeField.text.toString()
-            if (code.length == 6) talk(host = false, code) else show("Isi 6 digit kode yang tampil di HP host")
+            if (code.length == CODE_LENGTH) talk(host = false, code) else show("Isi 6 digit kode dari pembuat grup")
+        }
+        button("Kode baru") {
+            if (IntercomService.active) show("Tekan Stop dulu")
+            else show("Kode baru ${newCode()}, beri tahu semua anggota")
         }
         button("Stop") {
             recorder.stop()
@@ -67,8 +76,8 @@ class MainActivity : Activity() {
         }
 
         text("Update aplikasi (versi ${Updater.versionCode(this)})", 20f)
-        button("Kirim update ke pasangan") {
-            if (IntercomService.active) IntercomService.sendUpdate(this) else show("Sambungkan kedua HP dulu")
+        button("Kirim update ke rider terdekat") {
+            if (IntercomService.active) IntercomService.sendUpdate(this) else show("Sambungkan ke grup dulu")
         }
         button("Pasang update") {
             show(runCatching { Updater.install(this) }.getOrElse { "Gagal memasang: ${it.message}" })
@@ -96,8 +105,17 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun newCode(): String {
+        val code = (100_000 + SecureRandom().nextInt(900_000)).toString()
+        codeField.setText(code)
+        prefs.edit().putString(PREF_CODE, code).apply()
+        return code
+    }
+
     private fun talk(host: Boolean, code: String) {
         if (IntercomService.active) return show("Tekan Stop dulu")
+        codeField.setText(code)
+        prefs.edit().putString(PREF_CODE, code).apply()
         recorder.stop()
         IntercomService.start(this, host, code)
     }
