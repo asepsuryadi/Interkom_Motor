@@ -37,3 +37,7 @@ APK harus dibuild di laptop yang sama (kunci `~/.android/debug.keystore`); Andro
 - Kode 6 digit bisa ditebak secara offline oleh orang yang sengaja merekam lalu lintasnya.
 - Baru diuji singkat di dua HP (Android 14 dan 16): ngobrol lewat Wi-Fi Direct berjalan.
 - Belum diuji: jalur cadangan BLE, layar mati, jarak, di atas motor, dan update dari HP pasangan.
+
+## Lisensi
+
+[MIT](LICENSE)
